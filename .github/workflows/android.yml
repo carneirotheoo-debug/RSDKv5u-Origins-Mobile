@@ -27,15 +27,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Link Repositories and Configure CMake
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Link Repositories and Download Dependencies
         run: |
-          if [ -d "RSDKv5u-Origins/dependencies/android" ]; then
-            ANDROID_DIR="RSDKv5u-Origins/dependencies/android"
-          else
-            ANDROID_DIR="RSDKv5u-Origins/android"
-          fi
+          ANDROID_DIR="RSDKv5u-Origins/android"
           echo "ANDROID_DIR=$ANDROID_DIR" >> $GITHUB_ENV
 
+          mkdir -p RSDKv5u-Origins/dependencies/android/libogg RSDKv5u-Origins/dependencies/android/libtheora
+          curl -L https://github.com | tar -xz --strip-components=1 -C RSDKv5u-Origins/dependencies/android/libogg
+          curl -L https://github.com | tar -xz --strip-components=1 -C RSDKv5u-Origins/dependencies/android/libtheora
+
+          rm -rf "$ANDROID_DIR/app/jni/RSDKv5" "$ANDROID_DIR/app/jni/Game"
           mkdir -p "$ANDROID_DIR/app/jni"
           ln -s "$GITHUB_WORKSPACE/RSDKv5u-Origins" "$ANDROID_DIR/app/jni/RSDKv5"
           ln -s "$GITHUB_WORKSPACE/Sonic-Mania-Decompilation" "$ANDROID_DIR/app/jni/Game"
@@ -45,8 +49,7 @@ jobs:
       - name: Build Debug APK
         run: |
           cd "$ANDROID_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
