@@ -1,99 +1,59 @@
-name: Build RSDKv5
+name: Build RSDKv5u-Origins Sonic Mania Android
 
-on: workflow_dispatch
-
-# each artifact is like 15MB so we'll start by only doing it manually
-# on:
-#   push:
-#     branches:
-#       - master
-
-# TODO: readd with: submodules: recursive once we can
+on:
+  workflow_dispatch:
 
 jobs:
-  v5-windows:
-    runs-on: windows-2022
-    defaults:
-      run:
-        shell: msys2 {0}
-    steps:
-      - name: Checkout 
-        uses: actions/checkout@v2
-        with:
-          submodules: recursive
-      - name: Setup MSYS2
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW32
-          update: true
-          install: pkg-config make git mingw-w64-i686-gcc mingw-w64-i686-libogg mingw-w64-i686-libtheora
-      - name: Build RSDKv5 + U
-        run: |
-          make -j8 RSDK_ONLY=1 AUTOBUILD=1
-          make -j8 clean-rsdk
-          make -j8 RSDK_ONLY=1 RSDK_REVISION=3 AUTOBUILD=1
-      - name: Move artifacts
-        run: |
-          mkdir artifacts
-          mv ./bin/Windows/DX9/*.exe ./artifacts
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v1.0.0
-        with:
-          name: v5-windows
-          path: artifacts
-  v5-windows-x64:
-    runs-on: windows-2022
-    defaults:
-      run:
-        shell: msys2 {0}
-    steps:
-      - name: Checkout 
-        uses: actions/checkout@v2
-        with:
-          submodules: recursive
-      - name: Setup MSYS2
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: true
-          install: pkg-config make git mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2 mingw-w64-x86_64-libogg mingw-w64-x86_64-libtheora
-      - name: Build RSDKv5 + U
-        run: |
-          make -j8 RSDK_ONLY=1 AUTOBUILD=1
-          make -j8 clean-rsdk
-          make -j8 RSDK_ONLY=1 RSDK_REVISION=3 AUTOBUILD=1
-      - name: Move artifacts
-        run: |
-          mkdir artifacts
-          mv ./bin/Windows/DX9/*.exe ./artifacts
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v1.0.0
-        with:
-          name: v5-windows-x64
-          path: artifacts
-  v5-linux:
+  build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout 
-        uses: actions/checkout@v2
+      - name: Checkout RSDKv5u-Origins
+        uses: actions/checkout@v4
         with:
+          path: RSDKv5u-Origins
           submodules: recursive
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install libogg-dev libsdl2-dev libtheora-dev libglew-dev libglfw3-dev
-      - name: Build RSDKv5 + U OGL
-        run: |
-          make -j8 RSDK_ONLY=1 AUTOBUILD=1
-          make -j8 clean-rsdk
-          make -j8 RSDK_ONLY=1 RSDK_REVISION=3 AUTOBUILD=1
-      - name: Build RSDKv5 + U SDL2
-        run: |
-          make -j8 RSDK_ONLY=1 SUBSYSTEM=SDL2 AUTOBUILD=1
-          make -j8 clean-rsdk
-          make -j8 RSDK_ONLY=1 SUBSYSTEM=SDL2 RSDK_REVISION=3 AUTOBUILD=1
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v1.0.0
+
+      - name: Checkout Sonic-Mania-Decompilation
+        uses: actions/checkout@v4
         with:
-          name: v5-linux
-          path: bin/Linux
+          repository: RSDKModding/Sonic-Mania-Decompilation
+          path: Sonic-Mania-Decompilation
+          submodules: recursive
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Link Repositories and Download Dependencies
+        run: |
+          ANDROID_DIR="RSDKv5u-Origins/android"
+          echo "ANDROID_DIR=$ANDROID_DIR" >> $GITHUB_ENV
+
+          mkdir -p RSDKv5u-Origins/dependencies/android/libogg RSDKv5u-Origins/dependencies/android/libtheora
+          curl -L https://github.com | tar -xz --strip-components=1 -C RSDKv5u-Origins/dependencies/android/libogg
+          curl -L https://github.com | tar -xz --strip-components=1 -C RSDKv5u-Origins/dependencies/android/libtheora
+
+          rm -rf "$ANDROID_DIR/app/jni/RSDKv5" "$ANDROID_DIR/app/jni/Game"
+          mkdir -p "$ANDROID_DIR/app/jni"
+          ln -s "$GITHUB_WORKSPACE/RSDKv5u-Origins" "$ANDROID_DIR/app/jni/RSDKv5"
+          ln -s "$GITHUB_WORKSPACE/Sonic-Mania-Decompilation" "$ANDROID_DIR/app/jni/Game"
+
+          sed -i 's/set(RETRO_REVISION [0-9]*)/set(RETRO_REVISION 3)/g' Sonic-Mania-Decompilation/CMakeLists.txt
+
+      - name: Build Debug APK
+        run: |
+          cd "$ANDROID_DIR"
+          gradle assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RSDKv5u-Origins-SonicMania-APK
+          path: ${{ env.ANDROID_DIR }}/app/build/outputs/apk/debug/*.apk
+          
