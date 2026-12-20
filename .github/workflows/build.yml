@@ -21,6 +21,18 @@ jobs:
           path: Sonic-Mania-Decompilation
           submodules: recursive
 
+      - name: Checkout libogg
+        uses: actions/checkout@v4
+        with:
+          repository: xiph/ogg
+          path: RSDKv5u-Origins/dependencies/android/libogg
+
+      - name: Checkout libtheora
+        uses: actions/checkout@v4
+        with:
+          repository: xiph/theora
+          path: RSDKv5u-Origins/dependencies/android/libtheora
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -30,14 +42,10 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Link Repositories and Download Dependencies
+      - name: Link Repositories
         run: |
           ANDROID_DIR="RSDKv5u-Origins/android"
           echo "ANDROID_DIR=$ANDROID_DIR" >> $GITHUB_ENV
-
-          rm -rf RSDKv5u-Origins/dependencies/android/libogg RSDKv5u-Origins/dependencies/android/libtheora
-          git clone --depth 1 https://github.com RSDKv5u-Origins/dependencies/android/libogg
-          git clone --depth 1 https://github.com RSDKv5u-Origins/dependencies/android/libtheora
 
           rm -rf "$ANDROID_DIR/app/jni/RSDKv5" "$ANDROID_DIR/app/jni/Game"
           mkdir -p "$ANDROID_DIR/app/jni"
