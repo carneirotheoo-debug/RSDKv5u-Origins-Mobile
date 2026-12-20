@@ -35,9 +35,9 @@ jobs:
           ANDROID_DIR="RSDKv5u-Origins/android"
           echo "ANDROID_DIR=$ANDROID_DIR" >> $GITHUB_ENV
 
-          mkdir -p RSDKv5u-Origins/dependencies/android/libogg RSDKv5u-Origins/dependencies/android/libtheora
-          curl -L https://github.com | tar -xz --strip-components=1 -C RSDKv5u-Origins/dependencies/android/libogg
-          curl -L https://github.com | tar -xz --strip-components=1 -C RSDKv5u-Origins/dependencies/android/libtheora
+          rm -rf RSDKv5u-Origins/dependencies/android/libogg RSDKv5u-Origins/dependencies/android/libtheora
+          git clone --depth 1 https://github.com RSDKv5u-Origins/dependencies/android/libogg
+          git clone --depth 1 https://github.com RSDKv5u-Origins/dependencies/android/libtheora
 
           rm -rf "$ANDROID_DIR/app/jni/RSDKv5" "$ANDROID_DIR/app/jni/Game"
           mkdir -p "$ANDROID_DIR/app/jni"
